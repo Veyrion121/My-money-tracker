@@ -42,9 +42,9 @@ td input,th input{width:100%;border-color:transparent}th input{font-weight:700}
 .n{width:110px;text-align:end;overflow-wrap:anywhere}.n input{text-align:end}.x{width:40px}
 section>button{margin-top:8px}
 .add{display:block;margin:16px auto}
-#save{--c:#e0a100;text-align:center;margin-top:20px}
+#save,.jar{--c:#e0a100;text-align:center;margin-top:20px}
 .track{height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:12px 0}
-#fill{height:100%;width:0;background:linear-gradient(90deg,#e0a100,#2fbf8f);transition:width .6s}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#e0a100,#2fbf8f);transition:width .6s}
 ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
 textarea{width:100%;min-height:90px;resize:vertical;margin-top:4px}
 .notes-label{display:block;font-weight:700;margin-top:18px}
@@ -83,16 +83,9 @@ textarea{width:100%;min-height:90px;resize:vertical;margin-top:4px}
     <h2 data-t="savings"></h2>
     <span data-t="allTime"></span><b id="total" class="big"></b>
     <p id="monthSaved"></p>
-    <label><span data-t="goal"></span> <input type="number" id="goal" min="0" step="0.01" inputmode="decimal" dir="ltr"></label>
-    <div class="track"><div id="fill"></div></div>
-    <p id="togo"></p>
-    <form id="sf" class="bar">
-      <input type="date" id="sm" required>
-      <input type="number" id="sa" min="0.01" max="1000000000000" step="0.01" inputmode="decimal" required>
-      <button class="primary" data-t="addSaving"></button>
-    </form>
-    <ul id="deps"></ul>
   </section>
+  <div id="jars" class="grid" style="margin-top:16px"></div>
+  <button type="button" id="addJ" class="add primary" data-t="addGoal"></button>
 </div>
 
 <div id="daily" hidden>
@@ -116,19 +109,19 @@ textarea{width:100%;min-height:90px;resize:vertical;margin-top:4px}
 const $=id=>document.getElementById(id);
 const KEY="egp-tracker-v3",OLD=["egp-tracker-v2","egp-plan"];
 const COLORS=["#1f7a8c","#d08a1e","#b4472e","#5b6fc4","#4f8f4a","#9a5a9e"];
-const KEYS="title,monthly,daily,export,import,month,budget,left,over,spent,saved,addTable,addItem,delTable,delete,sure,total,name,cost,savings,allTime,monthSaved,goal,noGoal,reached,togo,addSaving,amount,date,none,today,dayTotal,dayMonth,notes,auto,light,dark,theme,language,local,savedNow,noStore,corrupt,imported,badFile,exported,replace,home,living,other,rent,internet,electricity,water,gas,food,transport,mobile,health,fun,newTable,noItems".split(",");
+const KEYS="title,monthly,daily,export,import,month,budget,left,over,spent,saved,addTable,addItem,delTable,delete,sure,total,name,cost,savings,allTime,monthSaved,goal,noGoal,reached,togo,addSaving,amount,date,none,today,dayTotal,dayMonth,notes,auto,light,dark,theme,language,local,savedNow,noStore,corrupt,imported,badFile,exported,replace,home,living,other,rent,internet,electricity,water,gas,food,transport,mobile,health,fun,newTable,noItems,addGoal,mainJar,newJar,delJar".split(",");
 const RAW={
-en:"My money|Monthly|Daily|Export JSON|Import JSON|Month|Budget (EGP)|Left|Over budget by|Spent|Saved|Add a table|Add item|Delete table|Delete|Sure?|Total|Name|Cost in EGP|💰 My savings|Total saved, all months|Saved in this month|My goal (EGP)|Set a goal to track your progress.|🎉 You reached your goal!|To go|Add to savings|Amount (EGP)|Date|No savings in this month yet.|Today|Total for this day|Daily entries in this month|Notes|Auto|Light|Dark|Theme|Language|Your data is saved in this browser only. Export a backup to keep it safe.|Saved in this browser.|Not saved: storage is unavailable. Export before closing.|Stored data couldn’t be read and was left untouched. Import a backup to continue.|Backup imported.|Import failed: not a valid backup file.|Backup file created.|Replace all current data with this backup?|Home bills|Daily life|Other|Rent|Internet|Electricity|Water|Gas|Food|Transport|Mobile|Health|Entertainment|New table|No items for this day yet.",
-ar:"أموالي|شهري|يومي|تصدير JSON|استيراد JSON|الشهر|الميزانية (جنيه)|المتبقي|تجاوزت الميزانية بمقدار|المصروف|المدخر|إضافة جدول|إضافة بند|حذف الجدول|حذف|متأكد؟|الإجمالي|الاسم|التكلفة بالجنيه|💰 مدخراتي|إجمالي المدخرات لكل الشهور|المدخر في هذا الشهر|هدفي (جنيه)|حدد هدفًا لمتابعة تقدمك.|🎉 وصلت إلى هدفك!|الباقي للهدف|أضف إلى المدخرات|المبلغ (جنيه)|التاريخ|لا توجد مدخرات في هذا الشهر.|اليوم|إجمالي هذا اليوم|إجمالي اليوميات في هذا الشهر|ملاحظات|تلقائي|فاتح|داكن|المظهر|اللغة|بياناتك محفوظة في هذا المتصفح فقط. صدّر نسخة احتياطية.|تم الحفظ في هذا المتصفح.|لم يتم الحفظ: التخزين غير متاح. صدّر بياناتك قبل الإغلاق.|تعذرت قراءة البيانات ولم يتم تغييرها. استورد نسخة احتياطية.|تم الاستيراد.|فشل الاستيراد: الملف غير صالح.|تم إنشاء النسخة الاحتياطية.|استبدال كل البيانات الحالية بهذه النسخة؟|فواتير المنزل|الحياة اليومية|أخرى|الإيجار|الإنترنت|الكهرباء|المياه|الغاز|الطعام|المواصلات|الموبايل|الصحة|الترفيه|جدول جديد|لا توجد بنود لهذا اليوم بعد.",
-fr:"Mon argent|Mensuel|Quotidien|Exporter JSON|Importer JSON|Mois|Budget (EGP)|Reste|Budget dépassé de|Dépensé|Épargné|Ajouter un tableau|Ajouter une ligne|Supprimer le tableau|Supprimer|Sûr ?|Total|Nom|Coût en EGP|💰 Mon épargne|Épargne totale, tous les mois|Épargné ce mois|Mon objectif (EGP)|Fixez un objectif pour suivre vos progrès.|🎉 Objectif atteint !|Restant|Ajouter à l’épargne|Montant (EGP)|Date|Aucune épargne ce mois.|Aujourd’hui|Total du jour|Saisies quotidiennes du mois|Notes|Auto|Clair|Sombre|Thème|Langue|Vos données restent dans ce navigateur. Exportez une sauvegarde.|Enregistré dans ce navigateur.|Non enregistré : stockage indisponible. Exportez avant de fermer.|Données illisibles, laissées intactes. Importez une sauvegarde.|Sauvegarde importée.|Échec : fichier de sauvegarde non valide.|Sauvegarde créée.|Remplacer toutes les données par cette sauvegarde ?|Factures|Vie courante|Autres|Loyer|Internet|Électricité|Eau|Gaz|Nourriture|Transport|Mobile|Santé|Loisirs|Nouveau tableau|Aucune ligne pour ce jour.",
-de:"Mein Geld|Monatlich|Täglich|JSON exportieren|JSON importieren|Monat|Budget (EGP)|Übrig|Budget überschritten um|Ausgegeben|Gespart|Tabelle hinzufügen|Posten hinzufügen|Tabelle löschen|Löschen|Sicher?|Summe|Name|Kosten in EGP|💰 Meine Ersparnisse|Gesamt gespart, alle Monate|In diesem Monat gespart|Mein Ziel (EGP)|Lege ein Ziel fest, um den Fortschritt zu sehen.|🎉 Ziel erreicht!|Noch offen|Zum Sparen hinzufügen|Betrag (EGP)|Datum|Noch nichts gespart in diesem Monat.|Heute|Summe dieses Tages|Tageseinträge in diesem Monat|Notizen|Auto|Hell|Dunkel|Design|Sprache|Daten werden nur in diesem Browser gespeichert. Exportiere eine Sicherung.|In diesem Browser gespeichert.|Nicht gespeichert: Speicher nicht verfügbar. Vor dem Schließen exportieren.|Daten nicht lesbar und unverändert gelassen. Importiere eine Sicherung.|Sicherung importiert.|Import fehlgeschlagen: ungültige Sicherungsdatei.|Sicherung erstellt.|Alle Daten durch diese Sicherung ersetzen?|Wohnkosten|Alltag|Sonstiges|Miete|Internet|Strom|Wasser|Gas|Essen|Verkehr|Handy|Gesundheit|Unterhaltung|Neue Tabelle|Noch keine Posten für diesen Tag."};
+en:"My money|Monthly|Daily|Export JSON|Import JSON|Month|Budget (EGP)|Left|Over budget by|Spent|Saved|Add a table|Add item|Delete table|Delete|Sure?|Total|Name|Cost in EGP|💰 My savings|Total saved, all months|Saved in this month|My goal (EGP)|Set a goal to track your progress.|🎉 You reached your goal!|To go|Add to savings|Amount (EGP)|Date|No savings in this month yet.|Today|Total for this day|Daily entries in this month|Notes|Auto|Light|Dark|Theme|Language|Your data is saved in this browser only. Export a backup to keep it safe.|Saved in this browser.|Not saved: storage is unavailable. Export before closing.|Stored data couldn’t be read and was left untouched. Import a backup to continue.|Backup imported.|Import failed: not a valid backup file.|Backup file created.|Replace all current data with this backup?|Home bills|Daily life|Other|Rent|Internet|Electricity|Water|Gas|Food|Transport|Mobile|Health|Entertainment|New table|No items for this day yet.|Add a savings goal|Main savings|New goal|Delete goal",
+ar:"أموالي|شهري|يومي|تصدير JSON|استيراد JSON|الشهر|الميزانية (جنيه)|المتبقي|تجاوزت الميزانية بمقدار|المصروف|المدخر|إضافة جدول|إضافة بند|حذف الجدول|حذف|متأكد؟|الإجمالي|الاسم|التكلفة بالجنيه|💰 مدخراتي|إجمالي المدخرات لكل الشهور|المدخر في هذا الشهر|هدفي (جنيه)|حدد هدفًا لمتابعة تقدمك.|🎉 وصلت إلى هدفك!|الباقي للهدف|أضف إلى المدخرات|المبلغ (جنيه)|التاريخ|لا توجد مدخرات في هذا الشهر.|اليوم|إجمالي هذا اليوم|إجمالي اليوميات في هذا الشهر|ملاحظات|تلقائي|فاتح|داكن|المظهر|اللغة|بياناتك محفوظة في هذا المتصفح فقط. صدّر نسخة احتياطية.|تم الحفظ في هذا المتصفح.|لم يتم الحفظ: التخزين غير متاح. صدّر بياناتك قبل الإغلاق.|تعذرت قراءة البيانات ولم يتم تغييرها. استورد نسخة احتياطية.|تم الاستيراد.|فشل الاستيراد: الملف غير صالح.|تم إنشاء النسخة الاحتياطية.|استبدال كل البيانات الحالية بهذه النسخة؟|فواتير المنزل|الحياة اليومية|أخرى|الإيجار|الإنترنت|الكهرباء|المياه|الغاز|الطعام|المواصلات|الموبايل|الصحة|الترفيه|جدول جديد|لا توجد بنود لهذا اليوم بعد.|إضافة هدف ادخار|المدخرات الأساسية|هدف جديد|حذف الهدف",
+fr:"Mon argent|Mensuel|Quotidien|Exporter JSON|Importer JSON|Mois|Budget (EGP)|Reste|Budget dépassé de|Dépensé|Épargné|Ajouter un tableau|Ajouter une ligne|Supprimer le tableau|Supprimer|Sûr ?|Total|Nom|Coût en EGP|💰 Mon épargne|Épargne totale, tous les mois|Épargné ce mois|Mon objectif (EGP)|Fixez un objectif pour suivre vos progrès.|🎉 Objectif atteint !|Restant|Ajouter à l’épargne|Montant (EGP)|Date|Aucune épargne ce mois.|Aujourd’hui|Total du jour|Saisies quotidiennes du mois|Notes|Auto|Clair|Sombre|Thème|Langue|Vos données restent dans ce navigateur. Exportez une sauvegarde.|Enregistré dans ce navigateur.|Non enregistré : stockage indisponible. Exportez avant de fermer.|Données illisibles, laissées intactes. Importez une sauvegarde.|Sauvegarde importée.|Échec : fichier de sauvegarde non valide.|Sauvegarde créée.|Remplacer toutes les données par cette sauvegarde ?|Factures|Vie courante|Autres|Loyer|Internet|Électricité|Eau|Gaz|Nourriture|Transport|Mobile|Santé|Loisirs|Nouveau tableau|Aucune ligne pour ce jour.|Ajouter un objectif|Épargne principale|Nouvel objectif|Supprimer l’objectif",
+de:"Mein Geld|Monatlich|Täglich|JSON exportieren|JSON importieren|Monat|Budget (EGP)|Übrig|Budget überschritten um|Ausgegeben|Gespart|Tabelle hinzufügen|Posten hinzufügen|Tabelle löschen|Löschen|Sicher?|Summe|Name|Kosten in EGP|💰 Meine Ersparnisse|Gesamt gespart, alle Monate|In diesem Monat gespart|Mein Ziel (EGP)|Lege ein Ziel fest, um den Fortschritt zu sehen.|🎉 Ziel erreicht!|Noch offen|Zum Sparen hinzufügen|Betrag (EGP)|Datum|Noch nichts gespart in diesem Monat.|Heute|Summe dieses Tages|Tageseinträge in diesem Monat|Notizen|Auto|Hell|Dunkel|Design|Sprache|Daten werden nur in diesem Browser gespeichert. Exportiere eine Sicherung.|In diesem Browser gespeichert.|Nicht gespeichert: Speicher nicht verfügbar. Vor dem Schließen exportieren.|Daten nicht lesbar und unverändert gelassen. Importiere eine Sicherung.|Sicherung importiert.|Import fehlgeschlagen: ungültige Sicherungsdatei.|Sicherung erstellt.|Alle Daten durch diese Sicherung ersetzen?|Wohnkosten|Alltag|Sonstiges|Miete|Internet|Strom|Wasser|Gas|Essen|Verkehr|Handy|Gesundheit|Unterhaltung|Neue Tabelle|Noch keine Posten für diesen Tag.|Sparziel hinzufügen|Hauptersparnis|Neues Ziel|Ziel löschen"};
 const LOCALES=Object.fromEntries(Object.entries(RAW).map(([l,s])=>{const v=s.split("|");return[l,Object.fromEntries(KEYS.map((k,i)=>[k,v[i]]))]}));
 const TAGS={en:"en-EG",ar:"ar-EG-u-nu-latn",fr:"fr-FR",de:"de-DE"};
 
 const pad=n=>String(n).padStart(2,"0");
 const localDay=()=>{const d=new Date();return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 let today=localDay(),month=today.slice(0,7),day=today,view="monthly",plan,entry,theme="auto",canSave=true,statusKey="local";
-let data={version:3,locale:"en",goal:10000,months:{},savings:[],days:{}};
+let data={version:3,locale:"en",jars:[{id:"main",name:"@mainJar",goal:10000}],months:{},savings:[],days:{}};
 
 const t=k=>LOCALES[data.locale][k];
 const show=s=>s.startsWith("@")&&t(s.slice(1))||s;
@@ -158,15 +151,19 @@ function normalize(d){
   check(d.version===3||d.version===2||(d.version===undefined&&Array.isArray(d.tables)));
   const months=d.version?d.months:{[today.slice(0,7)]:{budget:d.budget??"",tables:d.tables}};
   const tables=v=>list(v).map(tb=>({name:str(obj(tb).name),rows:list(tb.rows).map(r=>({name:str(obj(r).name),cost:num(r.cost)}))}));
+  /* Older data had a single goal: it becomes the first savings goal */
+  const jars=list(d.jars??[{id:"main",name:"@mainJar",goal:d.goal??10000}]).map(j=>({id:str(obj(j).id,40),name:str(j.name),goal:num(j.goal)}));
   return{
     version:3,
     locale:Object.hasOwn(RAW,d.locale)?d.locale:data.locale,
-    goal:num(d.goal??10000),
+    jars,
     months:map(months,/^\d{4}-(0[1-9]|1[0-2])$/,p=>({budget:num(obj(p).budget),tables:tables(p.tables)})),
     savings:list(d.savings??[]).map(s=>{
       const date=obj(s).date||s.month;
       check(/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/.test(date)&&Number(s.amount)>0);
-      return{date,amount:num(s.amount)};
+      const jar=s.jar??jars[0]?.id;
+      check(jars.some(j=>j.id===jar));
+      return{date,amount:num(s.amount),jar};
     }),
     days:map(d.days??{},/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,x=>{
       /* Older backups kept one flat list of items per day: turn it into a table */
@@ -241,11 +238,15 @@ function paint(p,budgetValue,tables,saved){
 function totals(){
   const saved=addUp(data.savings.filter(s=>s.date.startsWith(month)),"amount");
   paint("",plan.budget,plan.tables,saved);
-  const have=addUp(data.savings,"amount"),goal=Number(data.goal)||0;
-  money("total",have);
+  money("total",addUp(data.savings,"amount"));
   $("monthSaved").textContent=`${t("monthSaved")}: ${egp(saved)}`;
-  $("fill").style.width=(goal?Math.min(100,have/goal*100):0)+"%";
-  $("togo").textContent=!goal?t("noGoal"):have>=goal?t("reached"):`${Math.floor(have/goal*100)}% · ${t("togo")}: ${egp((cents(goal)-cents(have))/100)}`;
+}
+/* Progress for one savings goal */
+function jarTotals(jar,box){
+  const have=addUp(data.savings.filter(s=>s.jar===jar.id),"amount"),goal=Number(jar.goal)||0;
+  box.querySelector(".big").textContent=egp(have);
+  box.querySelector(".fill").style.width=(goal?Math.min(100,have/goal*100):0)+"%";
+  box.querySelector(".togo").textContent=!goal?t("noGoal"):have>=goal?t("reached"):`${Math.floor(have/goal*100)}% · ${t("togo")}: ${egp((cents(goal)-cents(have))/100)}`;
 }
 function dayTotals(){
   paint("d",entry.budget,entry.tables,0);
@@ -288,13 +289,44 @@ function drawTables(box,tables,save,redraw,headers){
   }));
 }
 function drawMonth(){
-  $("budget").value=plan.budget;$("goal").value=data.goal;
+  $("budget").value=plan.budget;
   drawTables($("tables"),plan.tables,changed,drawMonth);
-  const list=data.savings.filter(s=>s.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
-  $("deps").replaceChildren(...(list.length?list.map(s=>el("li",{},
-    el("bdi",{textContent:s.date}),el("strong",{textContent:egp(s.amount)}),
-    confirmButton("×","delete",()=>{data.savings.splice(data.savings.indexOf(s),1);store();drawMonth()}))):[el("li",{textContent:t("none")})]));
+  $("jars").replaceChildren(...data.jars.map(drawJar));
   totals();
+}
+function drawJar(jar){
+  const goal=field(jar,"goal","goal",true,()=>{store();jarTotals(jar,box)});
+  const date=el("input",{type:"date",required:true,value:today.startsWith(month)?today:month+"-01"});
+  date.setAttribute("aria-label",t("date"));
+  const amount=el("input",{type:"number",required:true,min:"0.01",max:"1000000000000",step:"0.01",inputMode:"decimal",placeholder:t("amount")});
+  amount.setAttribute("aria-label",t("amount"));
+  const form=el("form",{className:"bar"},date,amount,el("button",{className:"primary",textContent:t("addSaving")}));
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const value=Number(amount.value);
+    if(!date.value||!(value>0&&value<=1e12))return;
+    data.savings.push({date:date.value,amount:value,jar:jar.id});
+    if(!date.value.startsWith(month))selectMonth(date.value.slice(0,7));
+    store();drawMonth();
+  };
+  const list=data.savings.filter(s=>s.jar===jar.id&&s.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
+  const items=list.length?list.map(s=>el("li",{},
+    el("bdi",{textContent:s.date}),el("strong",{textContent:egp(s.amount)}),
+    confirmButton("×","delete",()=>{data.savings.splice(data.savings.indexOf(s),1);store();drawMonth()}))):[el("li",{textContent:t("none")})];
+  const box=el("section",{className:"jar"},
+    field(jar,"name","name",false,store),
+    el("b",{className:"big"}),
+    el("label",{},t("goal")+" ",goal),
+    el("div",{className:"track"},el("div",{className:"fill"})),
+    el("p",{className:"togo"}),
+    form,el("ul",{},...items),
+    confirmButton(t("delJar"),"delJar",()=>{
+      data.jars=data.jars.filter(j=>j!==jar);
+      data.savings=data.savings.filter(s=>s.jar!==jar.id);
+      store();drawMonth();
+    }));
+  jarTotals(jar,box);
+  return box;
 }
 function drawDay(){
   $("dbudget").value=entry.budget;
@@ -304,7 +336,6 @@ function drawDay(){
 }
 function selectMonth(m){
   month=m;plan=monthPlan(m);$("month").value=m;
-  $("sm").value=today.startsWith(m)?today:m+"-01";
 }
 function selectDay(d){day=d;entry=dayPlan(d);$("day").value=d}
 
@@ -323,8 +354,7 @@ function render(){
   document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
   $("monthly").hidden=view!=="monthly";$("daily").hidden=view!=="daily";
   $("lang").value=data.locale;$("lang").setAttribute("aria-label",t("language"));
-  $("sa").placeholder=t("amount");$("sa").setAttribute("aria-label",t("amount"));
-  $("sm").setAttribute("aria-label",t("date"));$("day").setAttribute("aria-label",t("date"));
+  $("day").setAttribute("aria-label",t("date"));
   $("notes").placeholder=t("notes");
   applyTheme();status(statusKey);drawMonth();drawDay();
 }
@@ -345,20 +375,11 @@ $("month").onchange=()=>{selectMonth($("month").value||today.slice(0,7));drawMon
 $("day").onchange=()=>{selectDay($("day").value||today);drawDay()};
 $("today").onclick=()=>{checkDate();selectDay(today);drawDay()};
 $("budget").oninput=()=>{plan.budget=amountFrom($("budget"));changed()};
-$("goal").oninput=()=>{data.goal=amountFrom($("goal"));store();totals()};
 $("addT").onclick=()=>{plan.tables.push(table("newTable",""));changed();drawMonth()};
 $("dbudget").oninput=()=>{entry.budget=amountFrom($("dbudget"));dayChanged()};
 $("addDT").onclick=()=>{entry.tables.push(table("newTable",""));dayChanged();drawDay()};
 $("notes").oninput=()=>{entry.notes=$("notes").value;dayChanged()};
-$("sf").onsubmit=e=>{
-  e.preventDefault();
-  const date=$("sm").value,amount=Number($("sa").value);
-  if(!date||!(amount>0&&amount<=1e12))return;
-  data.savings.push({date,amount});
-  if(!date.startsWith(month))selectMonth(date.slice(0,7));
-  $("sm").value=date;$("sa").value="";
-  store();drawMonth();
-};
+$("addJ").onclick=()=>{data.jars.push({id:Date.now().toString(36),name:"@newJar",goal:""});store();drawMonth()};
 $("lang").onchange=()=>{data.locale=$("lang").value;store();render()};
 $("theme").onclick=()=>{
   theme={auto:"light",light:"dark"}[theme]||"auto";
